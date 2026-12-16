@@ -99,8 +99,17 @@ class GoogleOAuthLogin:
             context.on("page", handle_popup)
             google_btn.click()
 
-            # Aguarda popup abrir (até 60 segundos - Google pode demorar)
-            for _ in range(30):
+            # Aguarda popup abrir (até 90 segundos - Google pode demorar)
+            for i in range(45):
+                # Verifica variável capturada pelo handler
+                if google_popup:
+                    break
+                # Verifica também as páginas do contexto (mais confiável)
+                for ctx_page in context.pages:
+                    if "accounts.google.com" in ctx_page.url:
+                        google_popup = ctx_page
+                        self._log(f"Popup encontrado via context.pages: {ctx_page.url[:50]}...")
+                        break
                 if google_popup:
                     break
                 time.sleep(2)
@@ -110,8 +119,7 @@ class GoogleOAuthLogin:
                 if "accounts.google.com" in page.url:
                     google_popup = page
                 else:
-                    self._log("Popup do Google não abriu após 60s")
-                    # Tenta screenshot para debug
+                    self._log("Popup do Google não abriu após 90s")
                     try:
                         page.screenshot(path="/tmp/google_popup_timeout.png")
                     except Exception:
