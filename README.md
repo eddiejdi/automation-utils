@@ -14,9 +14,9 @@ Utilitários reutilizáveis para automação de browser com Playwright.
 ## Instalação
 
 ```bash
-pip install browser-automation-utils
+pip install automation-utils
 # ou direto do GitHub
-pip install git+https://github.com/eddiejdi/browser-automation-utils.git
+pip install git+https://github.com/eddiejdi/automation-utils.git
 ```
 
 ### Dependências
@@ -155,7 +155,7 @@ with sync_playwright() as p:
 ## Estrutura do Projeto
 
 ```
-browser-automation-utils/
+automation-utils/
 ├── src/
 │   └── browser_utils/
 │       ├── __init__.py
