@@ -86,45 +86,39 @@ class GoogleOAuthLogin:
 
             self._log("Clicando no botão do Google...")
 
-            # Prepara para capturar popup OAuth
             context = page.context
             google_popup = None
 
-            def handle_popup(popup_page):
-                nonlocal google_popup
-                if "accounts.google.com" in popup_page.url or "google.com" in popup_page.url:
-                    google_popup = popup_page
-                    self._log(f"Popup OAuth detectado: {popup_page.url[:60]}...")
-
-            context.on("page", handle_popup)
-            google_btn.click()
-
-            # Aguarda popup abrir (até 90 segundos - Google pode demorar)
-            for i in range(45):
-                # Verifica variável capturada pelo handler
-                if google_popup:
-                    break
-                # Verifica também as páginas do contexto (mais confiável)
+            # Usa expect_page para capturar o popup de forma síncrona
+            try:
+                with context.expect_page(timeout=90_000) as popup_info:
+                    google_btn.click()
+                google_popup = popup_info.value
+                self._log(f"Popup OAuth capturado: {google_popup.url[:60]}...")
+            except Exception as popup_exc:
+                self._log(f"expect_page timeout ou erro: {popup_exc}")
+                # Verifica se já existe uma página do Google no contexto
                 for ctx_page in context.pages:
                     if "accounts.google.com" in ctx_page.url:
                         google_popup = ctx_page
-                        self._log(f"Popup encontrado via context.pages: {ctx_page.url[:50]}...")
+                        self._log(f"Popup encontrado no contexto: {ctx_page.url[:50]}...")
                         break
-                if google_popup:
-                    break
-                time.sleep(2)
+
+                # Verifica se redirecionou na mesma página
+                if not google_popup and "accounts.google.com" in page.url:
+                    google_popup = page
+                    self._log("Redirecionamento na mesma página")
 
             if not google_popup:
-                # Pode ter redirecionado na mesma página em vez de popup
-                if "accounts.google.com" in page.url:
-                    google_popup = page
-                else:
-                    self._log("Popup do Google não abriu após 90s")
-                    try:
-                        page.screenshot(path="/tmp/google_popup_timeout.png")
-                    except Exception:
-                        pass
-                    return False
+                self._log("Popup do Google não abriu")
+                try:
+                    page.screenshot(path="/tmp/google_popup_timeout.png")
+                except Exception:
+                    pass
+                return False
+
+            # Aguarda o popup carregar
+            google_popup.wait_for_load_state("domcontentloaded", timeout=30_000)
 
             # Executa login no popup do Google
             self._complete_google_login(google_popup)
